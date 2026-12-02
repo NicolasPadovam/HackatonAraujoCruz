@@ -10,9 +10,22 @@ Schema do CRM versionado em `migrations/`:
 | `…000300_cadastro_manual` | Função `cadastrar_seguro`: grava seguro + renovação numa transação (cadastro manual no CRM) |
 | `…000400_importacao_xlsx` | Tabela `modelos_importacao` (mapeamento de colunas por seguradora) e função `importar_lote` (importação inteira numa transação) |
 | `…000500_importar_lote_ramo` | `importar_lote` passa a corrigir ramo e seguradora do seguro numa reimportação |
-| `…000600_corretora_dani` | Cadastra a corretora Dani (sigla D) |
+| `…000600_etapas_renovacao` | Novas etapas da renovação (`cotada`, `enviada`, `negociando`, `cancelada`) |
+| `…000700_atividades_e_usuarios` | Função do usuário, comissão e caminho nas cotações, histórico de etapas e `avancar_renovacao` |
+| `…000800_corretora_dani` | Cadastra a corretora Dani (sigla D) |
 
 Seguradoras e corretores vêm das migrations (dados de referência). `seed.sql` não tem dados.
+
+### Banco que aplicou a antiga `000600_corretora_dani`
+A migration da Dani já usou o número `20261017000600`, o mesmo das etapas. Confira no SQL Editor:
+```sql
+select version, name from supabase_migrations.schema_migrations where version = '20261017000600';
+```
+Se `name` for `corretora_dani`, o `db push` consideraria as etapas já aplicadas. Antes do push, libere o número (a migration da Dani pode rodar de novo sem duplicar):
+```bash
+npx supabase migration repair --status reverted 20261017000600
+```
+Se não vier nenhuma linha, ou `name` for `etapas_renovacao`, basta o `db push`.
 
 ## Desenvolvimento local
 ```bash
