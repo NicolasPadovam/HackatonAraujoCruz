@@ -1,12 +1,34 @@
-import { Car, HeartPulse, Home, Shield, X, type LucideIcon } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { Car, ChevronLeft, ChevronRight, HeartPulse, Home, Shield, X, type LucideIcon } from 'lucide-react'
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import type { Ramo, StatusRenovacao } from '../domain/types'
+import type { Macro } from '../lib/atividades'
+import type { FaixaVencimento } from '../lib/format'
 
 export const STATUS: Record<StatusRenovacao, { label: string; classe: string; ponto: string }> = {
   pendente: { label: 'Pendente', classe: 'bg-amber-50 text-amber-800 ring-amber-200', ponto: 'bg-amber-500' },
   cotando: { label: 'Cotando', classe: 'bg-sky-50 text-sky-800 ring-sky-200', ponto: 'bg-sky-500' },
   renovada: { label: 'Renovada', classe: 'bg-emerald-50 text-emerald-800 ring-emerald-200', ponto: 'bg-emerald-500' },
   nao_renovada: { label: 'Não renovada', classe: 'bg-rose-50 text-rose-800 ring-rose-200', ponto: 'bg-rose-500' },
+  cotada: { label: 'Cotação pronta', classe: 'bg-indigo-50 text-indigo-800 ring-indigo-200', ponto: 'bg-indigo-500' },
+  enviada: { label: 'Enviada ao cliente', classe: 'bg-violet-50 text-violet-800 ring-violet-200', ponto: 'bg-violet-500' },
+  negociando: { label: 'Em negociação', classe: 'bg-orange-50 text-orange-800 ring-orange-200', ponto: 'bg-orange-500' },
+  cancelada: { label: 'Cancelada', classe: 'bg-slate-100 text-slate-700 ring-slate-300', ponto: 'bg-slate-500' },
+}
+
+/** Cores dos grupos de etapas usados nos gráficos do Painel (cor = classe do ponto, hex = SVG/estilo). */
+export const MACRO: Record<Macro, { label: string; ponto: string; hex: string }> = {
+  pendente: { label: 'Pendente', ponto: 'bg-amber-500', hex: '#f59e0b' },
+  andamento: { label: 'Em andamento', ponto: 'bg-sky-500', hex: '#0ea5e9' },
+  renovada: { label: 'Renovada', ponto: 'bg-emerald-500', hex: '#10b981' },
+  nao_renovada: { label: 'Não renovada', ponto: 'bg-rose-500', hex: '#f43f5e' },
+  cancelada: { label: 'Cancelada', ponto: 'bg-slate-500', hex: '#64748b' },
+}
+
+/** Cores das faixas de alerta de vencimento (vermelho, amarelo, neutro). */
+export const FAIXA: Record<FaixaVencimento, { label: string; descricao: string; linha: string; texto: string; ponto: string }> = {
+  urgente: { label: 'Urgente', descricao: 'vencidas ou vencendo em até 1 dia', linha: 'bg-rose-50/70 hover:bg-rose-100/70', texto: 'font-semibold text-rose-700', ponto: 'bg-rose-500' },
+  atencao: { label: 'Preste atenção', descricao: 'vencendo em 2 a 5 dias', linha: 'bg-amber-50/70 hover:bg-amber-100/70', texto: 'font-medium text-amber-700', ponto: 'bg-amber-400' },
+  proxima: { label: 'Próximos dias', descricao: 'vencendo em 6 a 10 dias', linha: 'hover:bg-marca-50/50', texto: 'text-slate-600', ponto: 'bg-slate-300' },
 }
 
 export const RAMO: Record<Ramo, { label: string; icone: LucideIcon; classe: string }> = {
@@ -108,8 +130,8 @@ export function Avatar({ texto, cor = 'bg-marca-100 text-marca-700', tamanho = '
 }
 
 /** Painel lateral à direita (detalhes sem sair da lista). */
-export function Drawer({ aberto, onFechar, titulo, children }: {
-  aberto: boolean; onFechar: () => void; titulo: string; children: ReactNode
+export function Drawer({ aberto, onFechar, titulo, children, largura = 'max-w-md', rodape }: {
+  aberto: boolean; onFechar: () => void; titulo: string; children: ReactNode; largura?: string; rodape?: ReactNode
 }) {
   useEffect(() => {
     if (!aberto) return
@@ -122,7 +144,7 @@ export function Drawer({ aberto, onFechar, titulo, children }: {
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <button aria-label="Fechar" className="absolute inset-0 bg-slate-900/30" onClick={onFechar} />
-      <aside className="relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+      <aside className={`relative flex h-full w-full ${largura} flex-col bg-white shadow-2xl`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <h3 className="truncate text-lg font-semibold">{titulo}</h3>
           <button onClick={onFechar} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Fechar (Esc)">
@@ -130,6 +152,7 @@ export function Drawer({ aberto, onFechar, titulo, children }: {
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {rodape && <div className="border-t border-slate-200 bg-slate-50 px-6 py-3">{rodape}</div>}
       </aside>
     </div>
   )
@@ -159,6 +182,66 @@ export function Select({ value, onChange, children, className = '' }: {
   )
 }
 
+export const INPUT =
+  'w-full rounded-lg border-0 bg-white px-3 py-2 text-sm ring-1 ring-slate-300 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-marca-500 aria-[invalid=true]:ring-rose-400'
+
+export function Campo({ label, obrigatorio, erro, dica, children, className = '' }: {
+  label: string; obrigatorio?: boolean; erro?: string | null; dica?: ReactNode; children: ReactNode; className?: string
+}) {
+  return (
+    <label className={`block space-y-1 ${className}`}>
+      <span className="text-sm font-medium text-slate-700">
+        {label}{obrigatorio && <span className="text-rose-500"> *</span>}
+      </span>
+      {children}
+      {erro ? <span className="block text-xs text-rose-600">{erro}</span> : dica && <span className="block text-xs text-slate-500">{dica}</span>}
+    </label>
+  )
+}
+
+export function BotaoPrimario({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-marca-700 px-4 py-2 text-sm font-semibold text-white hover:bg-marca-600 disabled:opacity-60 ${props.className ?? ''}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function BotaoSecundario({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-60 ${props.className ?? ''}`}
+    >
+      {children}
+    </button>
+  )
+}
+
 /** Estilos de tabela compartilhados. */
 export const TH = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500'
 export const TD = 'px-4 py-3 text-sm'
+
+/** Escolha do mês: setas para o anterior/próximo e lista com todos os meses que têm dados. */
+export function SeletorMes({ valor, meses, onChange, rotulo }: {
+  valor: string; meses: string[]; onChange: (m: string) => void; rotulo: (m: string) => string
+}) {
+  const i = meses.indexOf(valor)
+  const botao = 'rounded-lg p-2 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-40'
+  return (
+    <div className="flex items-center gap-1.5">
+      <button className={botao} disabled={i <= 0} onClick={() => onChange(meses[i - 1])} title="Mês anterior"><ChevronLeft className="size-4" /></button>
+      <select
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-lg border-0 bg-white px-3 py-2 text-sm font-medium ring-1 ring-slate-200 focus:ring-2 focus:ring-marca-500"
+      >
+        {[...meses].reverse().map((m) => <option key={m} value={m}>{rotulo(m)}</option>)}
+      </select>
+      <button className={botao} disabled={i < 0 || i >= meses.length - 1} onClick={() => onChange(meses[i + 1])} title="Próximo mês"><ChevronRight className="size-4" /></button>
+    </div>
+  )
+}

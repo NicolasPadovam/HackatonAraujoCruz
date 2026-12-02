@@ -1,6 +1,6 @@
 # Modelo de dados — CRM
 
-> Status: **proposta**. Pensado para Postgres/Supabase, mas este documento não cria migrations: a configuração do Supabase está sendo feita em outra branch. Quando ela entrar na `main`, as migrations saem daqui.
+> Status: **implementado** em `supabase/migrations/20261017000200_modelo_renovacoes.sql`. Diferenças em relação ao texto abaixo: `clientes.documento` virou `cpf_cnpj`; `seguros.numero_apolice` vem da tabela antiga; `importacoes` ganhou `aba` e `importado_por_nome`; `clientes` ainda tem campos extras (`tipo`, `endereco`, `consentimento_lgpd_em`) da migration inicial.
 
 ## Princípios
 
@@ -49,7 +49,7 @@ erDiagram
 | --- | --- | --- |
 | id | uuid PK | |
 | nome | text | |
-| sigla | text unique | Como aparece na planilha. Carga inicial: R = Renata, C = Carlos |
+| sigla | text unique | Como aparece na planilha. Carga inicial: R = Renata, C = Carlos; D = Dani (migration 000800) |
 
 ### seguros (apólices)
 | Campo | Tipo | Notas |
@@ -120,7 +120,7 @@ No MVP essa tabela pode ficar vazia. Ela existe para a ficha do cliente e para a
 
 ## Modelos de importação
 
-Cada formato de planilha é um "modelo": um mapeamento coluna → campo mais regras de conversão (formato de data, ✅/❌ → status, "R$ -" → nulo). O primeiro é a planilha consolidada atual. Os arquivos de cada seguradora viram novos modelos quando tivermos exemplos anonimizados.
+Cada formato de planilha é um "modelo": um mapeamento coluna → campo mais opções (formato de data, ramo e corretor padrão), na tabela `modelos_importacao` (um por seguradora; `seguradora_id` nulo = planilha da corretora). Guarda só nomes de colunas, nenhum dado de cliente. A importação inteira é gravada pela função `importar_lote` numa transação. Detalhes em [apps/web/README.md](../../apps/web/README.md#importação-de-planilhas).
 
 ## Segurança e LGPD
 
