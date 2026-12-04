@@ -419,7 +419,7 @@ export default function Importar() {
                   <p className="font-medium text-orange-900">Complete os dados de {paraPreencher.length} linha(s)</p>
                   <p className="text-sm text-orange-800">
                     Campos com borda vermelha são obrigatórios; os demais são opcionais. O CPF/CNPJ digitado vale para as outras linhas do mesmo nome.
-                    Nome com <strong>XXX</strong> veio mascarado pela seguradora. Depois clique em <strong>Atualizar prévia</strong>.
+                    Nome com <strong>XX</strong> e e-mail mascarado vieram escondidos pela seguradora. Depois clique em <strong>Atualizar prévia</strong>.
                   </p>
                 </div>
                 <div className="max-h-[32rem] overflow-auto">

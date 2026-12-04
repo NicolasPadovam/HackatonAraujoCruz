@@ -29,8 +29,14 @@ export interface Correcao {
 
 export const chaveLinha = (aba: string, linha: number) => `${aba}|${linha}`
 
-/** Nome mascarado pela seguradora ("JOAO XXX SILVA"): precisa ser corrigido à mão. */
-export const nomeMascarado = (nome: string) => /x{3}/i.test(nome)
+/**
+ * Nome mascarado pela seguradora ("JOAO XXX SILVA", "MARIA SOUZA XX"): precisa ser corrigido à mão.
+ * No que a pessoa digita só barra 3 X, para ela poder confirmar um nome que tem "XX" de verdade.
+ */
+export const nomeMascarado = (nome: string, digitado = false) => (digitado ? /x{3}/i : /x{2}/i).test(nome)
+
+/** E-mail com o início escondido pela seguradora ("axxxxa@exemplo.com"). */
+export const emailMascarado = (email: string) => /x{3}/i.test(email.split('@')[0])
 
 export interface LinhaResultado {
   aba: string
@@ -154,7 +160,7 @@ export function processar(e: Entrada): { linhas: LinhaResultado[]; plano: Plano 
     const c = correcoes[chaveLinha(b.aba, b.linha)]
     const doc = c?.cpfCnpj ? somenteDigitos(c.cpfCnpj) : undefined
     const nome = nomeDaLinha(b)
-    if (nome && !nomeMascarado(nome) && documentoValido(doc)) cpfDigitadoPorNome.set(normalizarNome(nome), doc)
+    if (nome && !nomeMascarado(nome, !!c?.nome?.trim()) && documentoValido(doc)) cpfDigitadoPorNome.set(normalizarNome(nome), doc)
   }
 
   const linhas: LinhaResultado[] = []
@@ -175,9 +181,10 @@ export function processar(e: Entrada): { linhas: LinhaResultado[]; plano: Plano 
     const nomeDigitado = texto(correcao.nome ?? null)
     const segurado = nomeDigitado ?? nomePlanilha
     res.segurado = segurado
-    const nomeOk = !!segurado && !nomeMascarado(segurado)
+    const mascarado = !!segurado && nomeMascarado(segurado, !!nomeDigitado)
+    const nomeOk = !!segurado && !mascarado
     if (!nomeOk) falta('segurado')
-    if (segurado && nomeMascarado(segurado)) msg(nomeDigitado ? 'O nome corrigido ainda tem "XXX".' : 'Nome mascarado pela seguradora ("XXX"): escreva o nome correto.')
+    if (mascarado) msg(nomeDigitado ? 'O nome corrigido ainda tem "XXX".' : 'Nome mascarado pela seguradora ("XX"): escreva o nome correto.')
     else if (nomeDigitado && nomePlanilha && nomeDigitado !== nomePlanilha) msg('Nome corrigido na importação.')
 
     const venc = b.venc
@@ -229,10 +236,13 @@ export function processar(e: Entrada): { linhas: LinhaResultado[]; plano: Plano 
     const telefone = telPlanilha ?? telDigitado
 
     const emailBruto = texto(valor('email'))
-    if (emailBruto && !emailValido(emailBruto)) msg(`E-mail inválido na planilha: "${emailBruto}".`)
+    const emailOk = (v?: string): v is string => !!v && emailValido(v) && !emailMascarado(v)
+    if (emailBruto && !emailOk(emailBruto)) {
+      msg(emailValido(emailBruto) ? 'E-mail mascarado pela seguradora: não será gravado.' : `E-mail inválido na planilha: "${emailBruto}".`)
+    }
     const emailDigitado = texto(correcao.email ?? null)
-    if (emailDigitado && !emailValido(emailDigitado)) msg('O e-mail digitado não é válido.')
-    const email = (emailBruto && emailValido(emailBruto) ? emailBruto : undefined) ?? (emailDigitado && emailValido(emailDigitado) ? emailDigitado : undefined)
+    if (emailDigitado && !emailOk(emailDigitado)) msg('O e-mail digitado não é válido.')
+    const email = emailOk(emailBruto) ? emailBruto : emailOk(emailDigitado) ? emailDigitado : undefined
 
     const corretorCel = valor('corretor')
     const corretor = acharCorretor(corretorCel, db.corretores) ?? db.corretores.find((c) => c.id === correcao.corretorId)

@@ -73,6 +73,54 @@ describe('pendências', () => {
     expect(r.plano.clientes[0].nome).toBe('Fulano De Tal Teste')
   })
 
+  it('sobrenome mascarado com só dois X também exige correção', () => {
+    for (const nome of ['FULANO TESTE XX', 'Fulano de Tal XXte']) {
+      const r = rodar(dbVazio(), [[nome, CPF_B, 'AP-1', 'Residencial', '10/11/2026']])
+      expect(r.linhas[0].faltando).toContain('segurado')
+      expect(r.plano.clientes).toHaveLength(0)
+    }
+  })
+
+  it('nome que tem XX de verdade passa quando a pessoa o confirma digitando', () => {
+    const r = rodar(dbVazio(), [['EXXEMPLO LTDA', CPF_B, 'AP-1', 'Residencial', '10/11/2026']], { [chaveLinha('A', 2)]: { nome: 'EXXEMPLO LTDA' } })
+    expect(r.linhas[0].resultado).toBe('novo_cliente')
+  })
+
+  it('e-mail mascarado não é gravado; o digitado na prévia é', () => {
+    const rodarEmail = (email: string, correcoes?: Record<string, Correcao>) =>
+      processar({
+        db: dbVazio(),
+        abas: [{
+          aba: { nome: 'A', linhas: [[...CAB, 'Email'], ['CLIENTE FICTICIO UM', CPF_A, 'AP-1', 'Residencial', '10/11/2026', email]] },
+          linhaCabecalho: 0,
+          mapeamento: { segurado: 'Nome', cpfCnpj: 'CPF', numeroApolice: 'Apólice', ramo: 'Ramo', vencimento: 'Vencimento', email: 'Email' },
+          formatoData: 'dmy',
+        }],
+        seguradoraFixaId: 'seg-1',
+        correcoes,
+      })
+    const r = rodarEmail('fxxxxo@exemplo.com')
+    expect(r.linhas[0].resultado).toBe('novo_cliente')
+    expect(r.linhas[0].faltando).toContain('email')
+    expect(r.plano.clientes[0].email).toBeUndefined()
+    expect(rodarEmail('fxxxxo@exemplo.com', { [chaveLinha('A', 2)]: { email: 'cliente@exemplo.com' } }).plano.clientes[0].email).toBe('cliente@exemplo.com')
+    expect(rodarEmail('alex@exemplo.com').plano.clientes[0].email).toBe('alex@exemplo.com')
+  })
+
+  it('telefone mascarado não é gravado', () => {
+    const r = processar({
+      db: dbVazio(),
+      abas: [{
+        aba: { nome: 'A', linhas: [[...CAB, 'Celular'], ['CLIENTE FICTICIO UM', CPF_A, 'AP-1', 'Residencial', '10/11/2026', '(11) 9XX00-XX00']] },
+        linhaCabecalho: 0,
+        mapeamento: { segurado: 'Nome', cpfCnpj: 'CPF', numeroApolice: 'Apólice', ramo: 'Ramo', vencimento: 'Vencimento', telefone: 'Celular' },
+        formatoData: 'dmy',
+      }],
+      seguradoraFixaId: 'seg-1',
+    })
+    expect(r.plano.clientes[0].telefone).toBeUndefined()
+  })
+
   it('apólice, ramo e vencimento faltando podem ser preenchidos na prévia', () => {
     const linhas = [['CLIENTE FICTICIO UM', CPF_A, null, null, 'data ruim']]
     const p = rodar(dbVazio(), linhas)
