@@ -24,3 +24,6 @@ dados-reais/
 *.xls
 *.csv
 !tests/fixtures/**
+
+# Estado local do Supabase CLI (vínculo e dados de conexão do projeto)
+supabase/.temp/
